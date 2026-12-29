@@ -15,7 +15,7 @@ class AppTestCase(unittest.TestCase):
     def test_index(self):
         response = self.app.get('/')
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Welcome to the Course Explainer', response.data)
+        self.assertIn(b'Expand Your Knowledge', response.data)
         # Test that course names are displayed
         self.assertIn(b'Introduction to Python', response.data)
         self.assertIn(b'Web Development with Flask', response.data)
@@ -32,6 +32,16 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'Go Programming Essentials', response.data)
         self.assertIn(b'Robert Chen', response.data)
+
+    def test_course_out_of_range_returns_404(self):
+        for course_id in ('0', '999'):
+            with self.subTest(course_id=course_id):
+                response = self.app.get(f'/course/{course_id}')
+                self.assertEqual(response.status_code, 404)
+
+    def test_course_non_integer_id_returns_404(self):
+        response = self.app.get('/course/abc')
+        self.assertEqual(response.status_code, 404)
 
     # Contact Page Tests
     def test_contact_page_loads(self):
