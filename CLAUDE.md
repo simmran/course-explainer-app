@@ -4,76 +4,40 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Flask-based web application that displays course information. The application uses a simple MVC-style architecture with Flask handling routing, view functions rendering templates, and a Course model managing course data.
+A small Flask app with server-rendered Jinja2 templates: a course list (`/`), course detail pages (`/course/<int:course_id>`), and a contact form (`/contact`). There is no database, JavaScript build, or linter.
 
-## Development Environment
+## Commands
 
-### Setup
+Activate the virtual environment first; Flask is installed there, not in the system Python.
 
 ```bash
-# Windows
+# Setup
 python -m venv venv
-venv\Scripts\activate
-
-# Unix/Mac
-python -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
 
-### Running the Application
-
-```bash
+# Run (debug mode, http://127.0.0.1:5000)
 python src/app.py
-```
 
-The application will be available at `http://127.0.0.1:5000`
-
-### Running Tests
-
-```bash
 # Run all tests
 python -m unittest discover -s tests
 
-# Run a specific test file
-python -m unittest tests.test_app
-
-# Run a specific test case
+# Run a single test
 python -m unittest tests.test_app.AppTestCase.test_index
 ```
 
+Run these from the project root.
+
 ## Architecture
 
-### Application Structure
+- **Imports are relative to `src/`, which is not a package.** Modules use `from views import ...` and `from models import ...`, not `from src.views`. This works because `python src/app.py` puts `src/` on the path; `tests/test_app.py` inserts it into `sys.path` manually, and any new test file must do the same.
+- **Adding a page touches three places:** a plain function in `src/views.py`, an import plus `app.add_url_rule()` call in `src/app.py` (no `@app.route` decorators), and a template extending `layout.html`. Nav links live in `layout.html`.
+- **Course IDs are 1-based positions in the `courses` list** in `src/models.py`; `Course` has no ID field. `index.html` builds links with `loop.index`, and the `course` view looks up `courses[course_id - 1]`. Append new courses to the end: inserting or reordering changes existing URLs, and tests rely on specific IDs. Out-of-range IDs return 404 from the view; non-integer IDs return 404 from the `<int:course_id>` route converter.
+- **The contact form is validated on the server** in the `contact` view. Failures re-render `contact.html` with an `errors` dict and the submitted values, with status 200. Successful submissions are only printed to stdout, not stored or sent.
 
-The application follows a modular Flask design:
+### Styling
 
-- **src/app.py**: Application entry point and Flask configuration. Routes are registered using `add_url_rule()` rather than decorators, which allows views to remain decoupled from Flask.
-- **src/views.py**: View functions that handle HTTP requests and return rendered templates. Views are pure functions that don't depend on Flask decorators.
-- **src/models.py**: Data models (currently in-memory Course objects stored in a list). No database backend - all course data is hardcoded.
-- **src/templates/**: Jinja2 HTML templates with inheritance structure (layout.html as base)
-- **src/static/css/**: CSS stylesheets for the application
-
-### Key Design Patterns
-
-1. **Separation of concerns**: Routes (app.py), view logic (views.py), and data (models.py) are separated into distinct modules.
-2. **Template inheritance**: Templates use Jinja2's extends/block pattern with layout.html as the base template.
-3. **Manual route registration**: Routes are registered with `add_url_rule()` instead of `@app.route()` decorators, allowing view functions to be imported and registered separately.
-
-### Data Model
-
-- Course data is stored in-memory as a list of Course objects in models.py
-- No database or persistence layer exists
-- To add new courses, modify the `courses` list in models.py
-
-## Important Notes
-
-- The views.py module imports only `render_template` from Flask, maintaining loose coupling
-- Course IDs in URLs are currently just passed to templates but not used to look up actual Course objects
-- The .env file contains Flask configuration (FLASK_APP and FLASK_ENV)
-- Virtual environment (venv/) should not be committed to version control
+All CSS is in `src/static/css/styles.css`. Design tokens are CSS variables in its `:root` block, and the full design system is in `.claude/skills/ui-designer/references/design-system.md`. Newer home page styles use the variables; header and contact page styles still hardcode older colors. `.container`, `h1`, and the header are each styled twice in the file, so check for later overrides when changing them.
 
 ## Development Workflow
 
